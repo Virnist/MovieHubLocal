@@ -18,6 +18,7 @@ import {
   type AppSettings,
   type LibraryMovie,
 } from "./services/library";
+import { tmdbImageUrl, type TmdbPerson } from "./services/tmdb";
 
 export default function App() {
   const { t } = useTranslation();
@@ -27,6 +28,8 @@ export default function App() {
   const [selectedActorId, setSelectedActorId] = useState<number | null>(null);
   const [selectedDirectorId, setSelectedDirectorId] = useState<number | null>(null);
   const [selectedOnlineMovieId, setSelectedOnlineMovieId] = useState<number | null>(null);
+  const [selectedOnlineActor, setSelectedOnlineActor] = useState<LibraryActor | null>(null);
+  const [onlineActorReturnMovieId, setOnlineActorReturnMovieId] = useState<number | null>(null);
   const [browseSection, setBrowseSection] = useState<"movies" | "actors" | "directors">("movies");
   const [showSettings, setShowSettings] = useState(false);
   const [languageRevision, setLanguageRevision] = useState(0);
@@ -174,6 +177,8 @@ export default function App() {
     setSelectedActorId(null);
     setSelectedDirectorId(null);
     setSelectedOnlineMovieId(null);
+    setSelectedOnlineActor(null);
+    setOnlineActorReturnMovieId(null);
     setShowSettings(destination === "settings");
     if (destination !== "settings") setBrowseSection(destination);
   }
@@ -354,6 +359,30 @@ export default function App() {
         <OnlineMovieDetails
           movieId={selectedOnlineMovieId}
           onBack={() => setSelectedOnlineMovieId(null)}
+          onSelectActor={(person: TmdbPerson) => {
+            setOnlineActorReturnMovieId(selectedOnlineMovieId);
+            setSelectedOnlineActor({
+              id: person.id,
+              name: person.name,
+              profileUrl: tmdbImageUrl(person.profilePath) ?? undefined,
+              movies: [],
+            });
+            setSelectedOnlineMovieId(null);
+          }}
+        />
+      ) : selectedOnlineActor ? (
+        <ActorDetails
+          actor={selectedOnlineActor}
+          onBack={() => {
+            setSelectedOnlineActor(null);
+            setSelectedOnlineMovieId(onlineActorReturnMovieId);
+            setOnlineActorReturnMovieId(null);
+          }}
+          onSelectOnlineMovie={setSelectedOnlineMovieId}
+          onSelectMovie={(movie) => {
+            setSelectedOnlineActor(null);
+            setSelectedMovie(movie);
+          }}
         />
       ) : selectedActor ? (
         <ActorDetails

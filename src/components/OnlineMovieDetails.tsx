@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createTmdbService, tmdbImageUrl, type TmdbMovie } from "../services/tmdb";
+import { createTmdbService, tmdbImageUrl, type TmdbMovie, type TmdbPerson } from "../services/tmdb";
 
 interface OnlineMovieDetailsProps {
   movieId: number;
   onBack: () => void;
+  onSelectActor: (person: TmdbPerson) => void;
 }
 
 const tmdb = createTmdbService();
@@ -12,6 +13,7 @@ const tmdb = createTmdbService();
 export function OnlineMovieDetails({
   movieId,
   onBack,
+  onSelectActor,
 }: OnlineMovieDetailsProps) {
   const { t } = useTranslation();
   const [movie, setMovie] = useState<TmdbMovie | null>(null);
@@ -111,9 +113,12 @@ export function OnlineMovieDetails({
               <h3 id="online-movie-cast" className="mb-4 text-xl font-semibold">{t("cast")}</h3>
               <div className="flex gap-4 overflow-x-auto pb-3">
                 {movie.cast.map((person) => (
-                  <div
+                  <button
                     key={person.id}
-                    className="w-28 shrink-0 rounded-lg text-left"
+                    type="button"
+                    onClick={() => onSelectActor(person)}
+                    className="w-28 shrink-0 rounded-lg text-left outline-none focus-visible:ring-4 focus-visible:ring-red-500"
+                    aria-label={t("openActor", { name: person.name })}
                   >
                     <div className="aspect-[2/3] overflow-hidden rounded-lg bg-zinc-800">
                       {person.profilePath ? (
@@ -129,7 +134,7 @@ export function OnlineMovieDetails({
                     </div>
                     <p className="mt-2 truncate text-sm font-semibold">{person.name}</p>
                     <p className="truncate text-xs text-zinc-400">{person.character}</p>
-                  </div>
+                  </button>
                 ))}
               </div>
             </section>

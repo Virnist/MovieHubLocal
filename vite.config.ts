@@ -16,7 +16,12 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",
-        includeAssets: ["moviehub-icon.svg", "moviehub-icon-180.png"],
+        includeAssets: [
+          "favicon/favicon.ico",
+          "favicon/favicon-16x16.png",
+          "favicon/favicon-32x32.png",
+          "favicon/apple-touch-icon.png",
+        ],
         manifest: {
           name: "MovieHub Local",
           short_name: "MovieHub",
@@ -28,13 +33,13 @@ export default defineConfig(({ mode }) => {
           scope: base,
           icons: [
             {
-              src: `${base}moviehub-icon-192.png`,
+              src: `${base}favicon/android-chrome-192x192.png`,
               sizes: "192x192",
               type: "image/png",
               purpose: "any",
             },
             {
-              src: `${base}moviehub-icon-512.png`,
+              src: `${base}favicon/android-chrome-512x512.png`,
               sizes: "512x512",
               type: "image/png",
               purpose: "maskable",

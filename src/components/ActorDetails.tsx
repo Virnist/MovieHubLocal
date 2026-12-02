@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getPersonDetails, type LibraryMovie, type TmdbPersonDetails } from "../services/library";
 import type { LibraryActor } from "./ActorGrid";
@@ -11,6 +11,9 @@ interface ActorDetailsProps {
   onSelectOnlineMovie: (movieId: number) => void;
 }
 
+const ONLINE_MOVIE_SORTS = ["popularityDesc", "ratingDesc", "yearDesc", "titleAsc"] as const;
+type OnlineMovieSort = (typeof ONLINE_MOVIE_SORTS)[number];
+
 export function ActorDetails({
   actor,
   kind = "actor",
@@ -18,10 +21,39 @@ export function ActorDetails({
   onSelectMovie,
   onSelectOnlineMovie,
 }: ActorDetailsProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [details, setDetails] = useState<TmdbPersonDetails | null>(null);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [sort, setSort] = useState<OnlineMovieSort>("popularityDesc");
+  const collator = useMemo(
+    () => new Intl.Collator(i18n.language, { numeric: true, sensitivity: "base" }),
+    [i18n.language],
+  );
+  const sortedOtherMovies = useMemo(() => {
+    const movies = details?.otherMovies ?? [];
+    return [...movies].sort((left, right) => {
+      switch (sort) {
+        case "ratingDesc":
+          return right.voteAverage - left.voteAverage
+            || right.voteCount - left.voteCount
+            || right.popularity - left.popularity
+            || collator.compare(left.title, right.title);
+        case "yearDesc":
+          if (!left.releaseDate) return right.releaseDate ? 1 : collator.compare(left.title, right.title);
+          if (!right.releaseDate) return -1;
+          return right.releaseDate.localeCompare(left.releaseDate)
+            || collator.compare(left.title, right.title);
+        case "titleAsc":
+          return collator.compare(left.title, right.title)
+            || right.releaseDate.localeCompare(left.releaseDate);
+        default:
+          return right.popularity - left.popularity
+            || right.voteCount - left.voteCount
+            || collator.compare(left.title, right.title);
+      }
+    });
+  }, [collator, details?.otherMovies, sort]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -121,15 +153,45 @@ export function ActorDetails({
       <section aria-labelledby="actor-other-movies">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
           <h3 id="actor-other-movies" className="text-2xl font-bold">{t(kind === "actor" ? "actorOtherMovies" : "directorOtherMovies")}</h3>
-          <p className="text-sm text-zinc-500">{t(kind === "actor" ? "actorOnlineHint" : "directorOnlineHint")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-sm text-zinc-500">{t(kind === "actor" ? "actorOnlineHint" : "directorOnlineHint")}</p>
+            {!isLoading && !error && sortedOtherMovies.length > 1 && (
+              <details className="group relative">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 outline-none hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-red-500 [&::-webkit-details-marker]:hidden">
+                  <span>{t("sortBy")}:</span>
+                  <span>{t(`sortOption.${sort}`)}</span>
+                  <span aria-hidden="true" className="text-zinc-400">▾</span>
+                </summary>
+                <div className="absolute right-0 top-full z-20 mt-2 min-w-56 rounded-lg border border-zinc-700 bg-zinc-900 p-2 shadow-xl">
+                  {ONLINE_MOVIE_SORTS.map((option) => (
+                    <button
+                      type="button"
+                      key={option}
+                      aria-pressed={sort === option}
+                      onClick={(event) => {
+                        setSort(option);
+                        event.currentTarget.closest("details")?.removeAttribute("open");
+                      }}
+                      className={`flex min-h-10 w-full items-center justify-between gap-4 rounded-md px-3 py-2 text-left text-sm outline-none hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-red-500 ${
+                        sort === option ? "text-red-300" : "text-zinc-200"
+                      }`}
+                    >
+                      <span>{t(`sortOption.${option}`)}</span>
+                      {sort === option && <span aria-hidden="true">✓</span>}
+                    </button>
+                  ))}
+                </div>
+              </details>
+            )}
+          </div>
         </div>
         {isLoading ? (
-          <p className="py-8 text-zinc-400">{t("loadingRecommendations")}</p>
+          <p className="py-8 text-zinc-400">{t("loadingOtherMovies")}</p>
         ) : error ? (
-          <p className="py-4 text-zinc-400">{t("recommendationsUnavailable")}</p>
-        ) : details?.topMovies.length ? (
+          <p className="py-4 text-zinc-400">{t("otherMoviesUnavailable")}</p>
+        ) : sortedOtherMovies.length ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 xl:gap-6">
-            {details.topMovies.map((movie) => (
+            {sortedOtherMovies.map((movie) => (
               <button
                 key={movie.id}
                 type="button"

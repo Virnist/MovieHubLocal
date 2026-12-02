@@ -55,13 +55,15 @@ export interface TmdbPersonDetails {
   birthday: string | null;
   placeOfBirth: string | null;
   profileUrl: string | null;
-  topMovies: Array<{
+  otherMovies: Array<{
     id: number;
     title: string;
     character: string;
     releaseDate: string;
     overview: string;
     voteAverage: number;
+    voteCount: number;
+    popularity: number;
     posterUrl: string | null;
   }>;
 }
@@ -685,10 +687,8 @@ export async function getPersonDetails(
     : person.movie_credits.cast;
   const localIds = new Set((await readValue<LibraryMovie[]>("movies") ?? [])
     .flatMap((movie) => movie.tmdbId === null ? [] : [movie.tmdbId]));
-  const topMovies = credits
+  const otherMovies = credits
     .filter((movie) => !localIds.has(movie.id))
-    .sort((a, b) => b.vote_count - a.vote_count || b.popularity - a.popularity)
-    .slice(0, 10)
     .map((movie) => ({
       id: movie.id,
       title: movie.title,
@@ -696,6 +696,8 @@ export async function getPersonDetails(
       releaseDate: movie.release_date ?? "",
       overview: movie.overview,
       voteAverage: movie.vote_average,
+      voteCount: movie.vote_count,
+      popularity: movie.popularity,
       posterUrl: imageUrl(movie.poster_path, "w500") ?? null,
     }));
   return {
@@ -705,7 +707,7 @@ export async function getPersonDetails(
     birthday: person.birthday,
     placeOfBirth: person.place_of_birth,
     profileUrl: imageUrl(person.profile_path, "w500") ?? null,
-    topMovies,
+    otherMovies,
   };
 }
 

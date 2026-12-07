@@ -39,8 +39,10 @@ export function SettingsPanel({
   const [isSaving, setIsSaving] = useState(false);
   const [isBrowsing, setIsBrowsing] = useState(false);
   const [message, setMessage] = useState("");
+  const [activeSettingsCard, setActiveSettingsCard] = useState<"language" | "credential" | null>(null);
   const folderInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
+  const languageCardRef = useRef<HTMLButtonElement>(null);
   const languageOptionRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [isLanguageListOpen, setIsLanguageListOpen] = useState(false);
   const [focusedLanguageIndex, setFocusedLanguageIndex] = useState(
@@ -158,7 +160,8 @@ export function SettingsPanel({
     } else if (event.key === "Escape") {
       event.preventDefault();
       setIsLanguageListOpen(false);
-      document.getElementById("app-language")?.focus();
+      setActiveSettingsCard(null);
+      languageCardRef.current?.focus();
     }
   }
 
@@ -170,6 +173,11 @@ export function SettingsPanel({
     setFocusedLanguageIndex(nextIndex);
     setIsLanguageListOpen(true);
     window.setTimeout(() => languageOptionRefs.current[nextIndex]?.focus(), 0);
+  }
+
+  function closeCredentialCard() {
+    setActiveSettingsCard(null);
+    setCredential("");
   }
 
   return (
@@ -228,7 +236,82 @@ export function SettingsPanel({
           hidden
           onChange={(event) => void handleFolderSelection(event)}
         />
-        <div>
+        {!isNativeAndroidTv && (
+          <div className="grid gap-3 sm:grid-cols-3" aria-label={t("settingsTitle")}>
+            <button
+              type="button"
+              onClick={() => openFolderPicker()}
+              disabled={isSaving || isBrowsing}
+              className="flex min-h-32 flex-col items-start gap-3 rounded-xl border border-zinc-700 bg-zinc-950/70 p-4 text-left outline-none transition hover:border-red-500 hover:bg-zinc-800/80 focus-visible:ring-4 focus-visible:ring-red-500 disabled:opacity-60"
+            >
+              <span className="flex size-10 items-center justify-center rounded-lg bg-red-950 text-red-300" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75A1.5 1.5 0 0 1 5.25 5.25h4.1l1.8 2.1h7.6a1.5 1.5 0 0 1 1.5 1.5v9.9a1.5 1.5 0 0 1-1.5 1.5H5.25a1.5 1.5 0 0 1-1.5-1.5z" />
+                </svg>
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold">{t("folderLabel")}</span>
+                <span className="mt-1 block truncate text-sm text-zinc-400">{libraryPath || t("chooseFolder")}</span>
+              </span>
+            </button>
+            <button
+              ref={languageCardRef}
+              type="button"
+              aria-expanded={activeSettingsCard === "language"}
+              aria-controls="settings-language-panel"
+              onClick={() => {
+                if (activeSettingsCard === "language") {
+                  setActiveSettingsCard(null);
+                  setIsLanguageListOpen(false);
+                } else {
+                  setActiveSettingsCard("language");
+                  openLanguageList();
+                }
+              }}
+              className="flex min-h-32 flex-col items-start gap-3 rounded-xl border border-zinc-700 bg-zinc-950/70 p-4 text-left outline-none transition hover:border-red-500 hover:bg-zinc-800/80 focus-visible:ring-4 focus-visible:ring-red-500"
+            >
+              <span className="flex size-10 items-center justify-center rounded-lg bg-red-950 text-red-300" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6">
+                  <circle cx="12" cy="12" r="9" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.5 12h17M12 3c2.25 2.45 3.4 5.45 3.4 9s-1.15 6.55-3.4 9c-2.25-2.45-3.4-5.45-3.4-9S9.75 5.45 12 3" />
+                </svg>
+              </span>
+              <span>
+                <span className="block font-semibold">{t("language")}</span>
+                <span className="mt-1 block text-sm text-zinc-400">
+                  {SUPPORTED_LANGUAGES.find((option) => option.code === language)?.label ?? language}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-expanded={activeSettingsCard === "credential"}
+              aria-controls="settings-credential-panel"
+              onClick={() => {
+                if (activeSettingsCard === "credential") {
+                  closeCredentialCard();
+                } else {
+                  setActiveSettingsCard("credential");
+                }
+              }}
+              className="flex min-h-32 flex-col items-start gap-3 rounded-xl border border-zinc-700 bg-zinc-950/70 p-4 text-left outline-none transition hover:border-red-500 hover:bg-zinc-800/80 focus-visible:ring-4 focus-visible:ring-red-500"
+            >
+              <span className="flex size-10 items-center justify-center rounded-lg bg-red-950 text-red-300" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-6">
+                  <circle cx="8.25" cy="14.25" r="4.5" />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m11.4 11.1 7.35-7.35 2.1 2.1-1.8 1.8 1.5 1.5-2.25 2.25-1.5-1.5-2.25 2.25" />
+                </svg>
+              </span>
+              <span>
+                <span className="block font-semibold">{t("tmdbCredential")}</span>
+                <span className="mt-1 block text-sm text-zinc-400">
+                  {settings.apiKeyConfigured ? t("credentialConfigured") : t("credentialMissing")}
+                </span>
+              </span>
+            </button>
+          </div>
+        )}
+        {isNativeAndroidTv && <div>
           <label htmlFor="setup-library-path" className="mb-2 block font-semibold">
             {t("folderLabel")}
           </label>
@@ -277,12 +360,16 @@ export function SettingsPanel({
             <p className="mt-2 text-sm text-zinc-400">{t("videoFilesHint")}</p>
           )}
           <p className="mt-2 text-sm text-zinc-400">{t("storageHint")}</p>
-        </div>
-        <div>
-          <label htmlFor="app-language" className="mb-2 block font-semibold">
-            {t("language")}
-          </label>
-          <button
+        </div>}
+        {(isNativeAndroidTv || activeSettingsCard === "language") && <div id="settings-language-panel">
+          {isNativeAndroidTv ? (
+            <label htmlFor="app-language" className="mb-2 block font-semibold">
+              {t("language")}
+            </label>
+          ) : (
+            <h3 className="mb-2 font-semibold">{t("language")}</h3>
+          )}
+          {isNativeAndroidTv && <button
             id="app-language"
             type="button"
             aria-haspopup="listbox"
@@ -295,7 +382,25 @@ export function SettingsPanel({
           >
             <span>{SUPPORTED_LANGUAGES.find((option) => option.code === language)?.label ?? language}</span>
             <span aria-hidden="true">▾</span>
-          </button>
+          </button>}
+          {!isNativeAndroidTv && (
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-sm text-zinc-400">
+                {SUPPORTED_LANGUAGES.find((option) => option.code === language)?.label ?? language}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSettingsCard(null);
+                  setIsLanguageListOpen(false);
+                  languageCardRef.current?.focus();
+                }}
+                className="min-h-10 rounded-lg px-3 text-sm font-semibold text-zinc-300 outline-none hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-red-500"
+              >
+                {t("cancel")}
+              </button>
+            </div>
+          )}
           {isLanguageListOpen && (
             <div
               id="language-options"
@@ -315,7 +420,12 @@ export function SettingsPanel({
                   onClick={() => {
                     setIsLanguageListOpen(false);
                     void handleLanguageChange(option.code);
-                    document.getElementById("app-language")?.focus();
+                    if (isNativeAndroidTv) {
+                      document.getElementById("app-language")?.focus();
+                    } else {
+                      setActiveSettingsCard(null);
+                      languageCardRef.current?.focus();
+                    }
                   }}
                   className={`min-h-11 w-full rounded-md px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-red-500 ${
                     language === option.code
@@ -329,9 +439,9 @@ export function SettingsPanel({
             </div>
           )}
           <p className="mt-2 text-sm text-zinc-400">{t("languageHint")}</p>
-        </div>
+        </div>}
 
-        <div>
+        {(isNativeAndroidTv || activeSettingsCard === "credential") && <div id="settings-credential-panel">
           <label htmlFor="tmdb-credential" className="mb-2 block font-semibold">
             {t("tmdbCredential")}
           </label>
@@ -372,7 +482,28 @@ export function SettingsPanel({
           <p className="mt-2 text-sm text-zinc-300" role="status">
             {settings.apiKeyConfigured ? t("credentialConfigured") : t("credentialMissing")}
           </p>
-        </div>
+          {!isNativeAndroidTv && (
+            <div className="mt-4 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={closeCredentialCard}
+                className="min-h-11 rounded-lg px-4 font-semibold text-zinc-300 outline-none hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-red-500"
+              >
+                {t("cancel")}
+              </button>
+              {settings.apiKeyConfigured && (
+                <button
+                  type="button"
+                  onClick={() => void handleRemoveCredential()}
+                  disabled={isSaving}
+                  className="min-h-11 rounded-lg border border-zinc-700 px-4 font-semibold text-zinc-200 outline-none hover:bg-zinc-800 focus-visible:ring-2 focus-visible:ring-red-500 disabled:opacity-60"
+                >
+                  {t("removeCredential")}
+                </button>
+              )}
+            </div>
+          )}
+        </div>}
 
         {message && (
           <p role="status" className="break-words rounded-lg bg-zinc-800 px-4 py-3 text-sm">
@@ -388,7 +519,7 @@ export function SettingsPanel({
           >
             {isSaving ? t("saving") : isFirstRun ? t("startMovieHub") : t("saveSettings")}
           </button>
-          {!isFirstRun && settings.apiKeyConfigured && (
+          {isNativeAndroidTv && !isFirstRun && settings.apiKeyConfigured && (
             <button
               type="button"
               onClick={() => void handleRemoveCredential()}
